@@ -1,0 +1,1422 @@
+<meta charset="utf-8" />
+<title>OLDN · Asymmetric Transcription Through an Overlapping Dinucleosome</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #0a0e17;
+    --bg-deep: #05070d;
+    --panel: rgba(18, 24, 38, 0.72);
+    --panel-solid: #111725;
+    --stroke: rgba(120, 150, 200, 0.18);
+    --stroke-strong: rgba(120, 150, 200, 0.34);
+    --ink: #e7ecf6;
+    --ink-dim: #9aa8c2;
+    --ink-faint: #6d7c99;
+    --cyan: #35d0e6;
+    --cyan-deep: #1aa9c4;
+    --amber: #ffab40;
+    --amber-deep: #f08a1e;
+    --good: #52d39a;
+    --warn: #ef6a5a;
+    --fog: 10, 14, 23;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #eef2f8;
+      --bg-deep: #dde4ef;
+      --panel: rgba(255, 255, 255, 0.82);
+      --panel-solid: #ffffff;
+      --stroke: rgba(40, 70, 120, 0.16);
+      --stroke-strong: rgba(40, 70, 120, 0.3);
+      --ink: #16202f;
+      --ink-dim: #46556e;
+      --ink-faint: #7385a1;
+      --cyan: #0e9fbe;
+      --cyan-deep: #0a7d96;
+      --amber: #d97a12;
+      --amber-deep: #b5620a;
+      --good: #1c9e6b;
+      --warn: #d1493a;
+      --fog: 224, 231, 242;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0a0e17; --bg-deep: #05070d;
+    --panel: rgba(18, 24, 38, 0.72); --panel-solid: #111725;
+    --stroke: rgba(120, 150, 200, 0.18); --stroke-strong: rgba(120, 150, 200, 0.34);
+    --ink: #e7ecf6; --ink-dim: #9aa8c2; --ink-faint: #6d7c99;
+    --cyan: #35d0e6; --cyan-deep: #1aa9c4; --amber: #ffab40; --amber-deep: #f08a1e;
+    --good: #52d39a; --warn: #ef6a5a; --fog: 10, 14, 23;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #eef2f8; --bg-deep: #dde4ef;
+    --panel: rgba(255, 255, 255, 0.82); --panel-solid: #ffffff;
+    --stroke: rgba(40, 70, 120, 0.16); --stroke-strong: rgba(40, 70, 120, 0.3);
+    --ink: #16202f; --ink-dim: #46556e; --ink-faint: #7385a1;
+    --cyan: #0e9fbe; --cyan-deep: #0a7d96; --amber: #d97a12; --amber-deep: #b5620a;
+    --good: #1c9e6b; --warn: #d1493a; --fog: 224, 231, 242;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: ui-monospace, "Cascadia Code", "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+
+  #stage { position: fixed; inset: 0; display: block; touch-action: none; cursor: grab; }
+  #stage:active { cursor: grabbing; }
+
+  .overlay { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  .overlay > * { pointer-events: auto; }
+
+  /* ---- Top bar ---- */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 20px;
+    background: linear-gradient(180deg, rgba(var(--fog), 0.92) 0%, rgba(var(--fog), 0.0) 100%);
+    pointer-events: none;
+  }
+  .topbar > * { pointer-events: auto; }
+  .brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .brand .eyebrow {
+    font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--cyan); font-weight: 600;
+  }
+  .brand h1 {
+    font-size: 15px; font-weight: 650; margin: 0; letter-spacing: -0.01em;
+    color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .spacer { flex: 1; }
+
+  .seg {
+    display: inline-flex; background: var(--panel); border: 1px solid var(--stroke);
+    border-radius: 999px; padding: 3px; backdrop-filter: blur(12px); gap: 2px;
+  }
+  .seg button {
+    font: inherit; font-size: 12px; font-weight: 550;
+    border: 0; background: transparent; color: var(--ink-dim);
+    padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    transition: color .15s, background .15s;
+  }
+  .seg button .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:7px; vertical-align: middle; }
+  .seg button[aria-pressed="true"] { color: #06121b; }
+  .seg button.hx[aria-pressed="true"] { background: var(--cyan); }
+  .seg button.oc[aria-pressed="true"] { background: var(--amber); color:#1a1205; }
+  .seg button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--stroke);
+    background: var(--panel); color: var(--ink-dim); cursor: pointer; backdrop-filter: blur(12px);
+    display: grid; place-items: center; font-size: 16px; transition: color .15s, border-color .15s;
+  }
+  .icon-btn:hover { color: var(--ink); border-color: var(--stroke-strong); }
+  .icon-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  /* ---- Info panel (right) ---- */
+  .info {
+    position: fixed; top: 74px; right: 18px; width: 320px; max-width: calc(100vw - 36px);
+    z-index: 8;
+    background: var(--panel); border: 1px solid var(--stroke); border-radius: 16px;
+    backdrop-filter: blur(16px); padding: 16px 17px 17px;
+    box-shadow: 0 18px 50px -24px rgba(0,0,0,0.7);
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+    padding: 5px 11px; border-radius: 999px; margin-bottom: 12px;
+    border: 1px solid transparent;
+  }
+  .chip .pulse { width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 0 currentColor; }
+  .chip.state-intact  { color: var(--cyan);  background: color-mix(in srgb, var(--cyan) 14%, transparent);  border-color: color-mix(in srgb, var(--cyan) 32%, transparent); }
+  .chip.state-open    { color: var(--amber); background: color-mix(in srgb, var(--amber) 15%, transparent); border-color: color-mix(in srgb, var(--amber) 34%, transparent); }
+  .chip.state-pause   { color: var(--warn);  background: color-mix(in srgb, var(--warn) 14%, transparent);  border-color: color-mix(in srgb, var(--warn) 32%, transparent); }
+  .chip.state-run     { color: var(--good);  background: color-mix(in srgb, var(--good) 15%, transparent);  border-color: color-mix(in srgb, var(--good) 34%, transparent); }
+
+  .info h2 { font-size: 16px; margin: 2px 0 4px; letter-spacing: -0.01em; line-height: 1.25; text-wrap: balance; }
+  .info .shl { font-size: 12px; color: var(--cyan); margin-bottom: 10px; }
+  .info p { font-size: 12.5px; line-height: 1.5; color: var(--ink-dim); margin: 0 0 12px; }
+  .info p b { color: var(--ink); font-weight: 600; }
+
+  .meter-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .meter-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); white-space: nowrap; }
+  .meter { flex: 1; height: 7px; border-radius: 999px; background: var(--stroke); overflow: hidden; }
+  .meter > i { display: block; height: 100%; border-radius: 999px; transition: width .5s cubic-bezier(.4,0,.2,1), background .4s; }
+  .meter-val { font-size: 12px; font-weight: 600; min-width: 34px; text-align: right; }
+
+  /* ---- Legend (left) ---- */
+  .legend {
+    position: fixed; left: 18px; top: 74px; z-index: 7;
+    background: var(--panel); border: 1px solid var(--stroke); border-radius: 14px;
+    backdrop-filter: blur(14px); padding: 13px 14px; width: 194px;
+    box-shadow: 0 18px 50px -28px rgba(0,0,0,0.7);
+  }
+  .legend h3 { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-faint); margin: 0 0 10px; }
+  .legend .row { display: flex; align-items: center; gap: 9px; margin: 7px 0; font-size: 11.5px; color: var(--ink-dim); }
+  .legend .row b { color: var(--ink); font-weight: 600; }
+  .sw { width: 12px; height: 12px; border-radius: 4px; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); }
+  .sw.ring { border-radius: 50%; }
+  .legend .divider { height: 1px; background: var(--stroke); margin: 11px 0; }
+  .legend .missing { display:flex; align-items:center; gap:9px; font-size: 11px; color: var(--ink-dim); }
+  .sw.ghost { border: 1.5px dashed color-mix(in srgb, var(--amber) 60%, transparent); background: transparent; box-shadow:none; }
+
+  /* ---- Bottom transport ---- */
+  .transport {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 9;
+    width: min(680px, calc(100vw - 36px));
+    background: var(--panel); border: 1px solid var(--stroke); border-radius: 16px;
+    backdrop-filter: blur(16px); padding: 12px 16px 14px;
+    box-shadow: 0 18px 50px -24px rgba(0,0,0,0.7);
+  }
+  .transport .top { display: flex; align-items: center; gap: 14px; }
+  .play {
+    width: 42px; height: 42px; flex: none; border-radius: 12px; border: 0; cursor: pointer;
+    background: var(--cyan); color: #06121b; display: grid; place-items: center; font-size: 16px;
+    transition: transform .1s, background .2s;
+  }
+  .play:hover { transform: translateY(-1px); }
+  .play:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .track-wrap { flex: 1; }
+  .keys { display: flex; justify-content: space-between; margin-bottom: 7px; }
+  .keys button {
+    font: inherit; font-size: 10.5px; font-weight: 550; letter-spacing: 0.02em;
+    background: transparent; border: 0; color: var(--ink-faint); cursor: pointer; padding: 2px 4px;
+    border-radius: 6px; transition: color .15s; white-space: nowrap;
+  }
+  .keys button:hover { color: var(--ink); }
+  .keys button.active { color: var(--cyan); }
+  .keys button.active.oc { color: var(--amber); }
+  input[type=range].scrub {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px;
+    background: var(--stroke); outline: none; cursor: pointer; margin: 0;
+  }
+  input[type=range].scrub::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--ink); border: 3px solid var(--cyan); cursor: grab; box-shadow: 0 2px 6px rgba(0,0,0,.4);
+  }
+  input[type=range].scrub::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%; background: var(--ink); border: 3px solid var(--cyan); cursor: grab;
+  }
+  input[type=range].scrub:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+
+  .transport .bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+  .toggle {
+    display: inline-flex; align-items: center; gap: 9px; cursor: pointer; user-select: none;
+    font-size: 11.5px; color: var(--ink-dim);
+  }
+  .toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .toggle .switch {
+    width: 34px; height: 19px; border-radius: 999px; background: var(--stroke); position: relative; transition: background .2s; flex: none;
+  }
+  .toggle .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%;
+    background: var(--ink-faint); transition: transform .2s, background .2s;
+  }
+  .toggle input:checked + .switch { background: color-mix(in srgb, var(--cyan) 55%, transparent); }
+  .toggle input:checked + .switch::after { transform: translateX(15px); background: var(--cyan); }
+  .toggle input:focus-visible + .switch { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .toggle b { color: var(--ink); font-weight: 600; }
+  .readout { font-size: 11px; color: var(--ink-faint); }
+  .readout b { color: var(--cyan); font-weight: 600; }
+
+  /* ---- About modal ---- */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 30; background: rgba(3,6,12,0.62); backdrop-filter: blur(4px);
+    display: none; place-items: center; padding: 24px;
+  }
+  .modal-bg.show { display: grid; }
+  .modal {
+    max-width: 560px; width: 100%; max-height: 84vh; overflow-y: auto;
+    background: var(--panel-solid); border: 1px solid var(--stroke-strong); border-radius: 18px;
+    padding: 26px 28px; box-shadow: 0 30px 80px -20px rgba(0,0,0,0.8);
+  }
+  .modal h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: -0.01em; text-wrap: balance; }
+  .modal .sub { font-size: 12px; color: var(--ink-faint); margin: 0 0 18px; }
+  .modal h3 { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--cyan); margin: 20px 0 8px; }
+  .modal p { font-size: 13.5px; line-height: 1.6; color: var(--ink-dim); margin: 0 0 11px; }
+  .modal p b { color: var(--ink); font-weight: 600; }
+  .modal .cite { font-size: 11.5px; color: var(--ink-faint); line-height: 1.5; border-left: 2px solid var(--stroke-strong); padding-left: 12px; margin-top: 8px; }
+  .modal .close {
+    float: right; margin: -8px -8px 0 0; width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--stroke);
+    background: transparent; color: var(--ink-dim); cursor: pointer; font-size: 17px;
+  }
+  .modal .close:hover { color: var(--ink); }
+  .earmark { border: 1px dashed var(--stroke-strong); border-radius: 12px; padding: 13px 15px; margin-top: 6px; background: color-mix(in srgb, var(--cyan) 5%, transparent); }
+  .earmark b { color: var(--cyan); }
+
+  .hint {
+    position: fixed; bottom: 20px; right: 18px; z-index: 6; font-size: 10.5px; color: var(--ink-faint);
+    text-align: right; line-height: 1.6; pointer-events: none;
+  }
+  .hint .mono { color: var(--ink-dim); }
+
+  @media (max-width: 820px) {
+    .legend { display: none; }
+    .info { width: 280px; top: 70px; right: 12px; }
+    .hint { display: none; }
+  }
+  @media (max-width: 560px) {
+    .info { position: fixed; top: auto; bottom: 168px; left: 12px; right: 12px; width: auto; }
+    .brand h1 { font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chip .pulse { animation: none !important; }
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 currentColor; opacity: 1; }
+    70% { box-shadow: 0 0 0 6px transparent; opacity: .6; }
+    100% { box-shadow: 0 0 0 0 transparent; opacity: 1; }
+  }
+
+  /* ---- mode tabs ---- */
+  .seg.modeseg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  body.mode-compare .seg.entryseg { display: none; }
+
+  /* ---- loop pill ---- */
+  .bl { display: flex; align-items: center; gap: 15px; }
+  .pill {
+    font: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: .01em;
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 13px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--stroke); background: transparent; color: var(--ink-dim);
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .pill .pill-ico { font-size: 14px; line-height: 1; display: inline-block; }
+  .pill:hover { color: var(--ink); border-color: var(--stroke-strong); }
+  .pill[aria-pressed="true"] { color: #06121b; background: var(--cyan); border-color: var(--cyan); }
+  .pill:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .pill[aria-pressed="true"] .pill-ico { animation: spin 2.4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .pill .pill-ico { animation: none !important; } }
+
+  /* ---- compare UI ---- */
+  .compare-ui { display: none; }
+  body.mode-compare .compare-ui { display: block; }
+  body.mode-compare .info,
+  body.mode-compare .legend,
+  body.mode-compare .transport,
+  body.mode-compare .hint { display: none; }
+
+  .cmp-header {
+    position: fixed; top: 70px; z-index: 8; width: 50%;
+    display: flex; flex-direction: column; align-items: center; gap: 7px; pointer-events: none;
+  }
+  .cmp-header.left { left: 0; }
+  .cmp-header.right { left: 50%; }
+  .cmp-tag {
+    font-size: 12px; font-weight: 650; letter-spacing: .01em; padding: 6px 14px; border-radius: 999px;
+    border: 1px solid transparent; backdrop-filter: blur(10px);
+  }
+  .cmp-tag b { font-weight: 600; opacity: .85; }
+  .cmp-tag.hex { color: var(--cyan);  background: color-mix(in srgb, var(--cyan) 14%, transparent);  border-color: color-mix(in srgb, var(--cyan) 32%, transparent); }
+  .cmp-tag.oct { color: var(--amber); background: color-mix(in srgb, var(--amber) 15%, transparent); border-color: color-mix(in srgb, var(--amber) 34%, transparent); }
+  .cmp-mini {
+    display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ink-dim);
+    background: var(--panel); border: 1px solid var(--stroke); padding: 5px 11px; border-radius: 999px; backdrop-filter: blur(10px);
+  }
+  .cmp-mini .lbl { color: var(--ink-faint); letter-spacing: .1em; }
+  .cmp-mini .meter.sm { width: 62px; height: 6px; flex: none; }
+
+  .cmp-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9; width: min(720px, calc(100vw - 36px)); }
+  .cmp-card {
+    background: var(--panel); border: 1px solid var(--stroke); border-radius: 16px;
+    backdrop-filter: blur(16px); padding: 15px 18px 16px; box-shadow: 0 18px 50px -24px rgba(0,0,0,.7);
+  }
+  .cmp-steprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .cmp-stepname { font-size: 11px; color: var(--cyan); letter-spacing: .02em; text-align: center; flex: 1; }
+  .stepbtn {
+    font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    padding: 7px 14px; border-radius: 9px; border: 1px solid var(--stroke); background: transparent; color: var(--ink);
+    transition: border-color .15s, color .15s, opacity .15s, background .15s;
+  }
+  .stepbtn:hover:not(:disabled) { border-color: var(--stroke-strong); }
+  .stepbtn:disabled { opacity: .3; cursor: default; }
+  .stepbtn.next { background: var(--cyan); color: #06121b; border-color: var(--cyan); }
+  .stepbtn.next:disabled { background: var(--stroke); border-color: transparent; color: var(--ink-faint); }
+  .stepbtn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .cmp-card h2 { font-size: 16px; margin: 0 0 5px; letter-spacing: -.01em; text-wrap: balance; }
+  .cmp-card p { font-size: 12.5px; line-height: 1.5; color: var(--ink-dim); margin: 0; }
+  .cmp-card p b { color: var(--ink); font-weight: 600; }
+  .cmp-dots { display: flex; gap: 7px; justify-content: center; margin-top: 12px; }
+  .cmp-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--stroke-strong); transition: background .2s, transform .2s; }
+  .cmp-dots i.on { background: var(--cyan); transform: scale(1.3); }
+
+  @media (max-width: 720px) {
+    .cmp-mini { display: none; }
+    .cmp-tag { font-size: 11px; padding: 5px 10px; }
+    .cmp-card h2 { font-size: 15px; }
+  }
+</style>
+
+<canvas id="stage"></canvas>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="eyebrow">Overlapping Dinucleosome · Cryo-EM Mechanism</span>
+    <h1>How RNA Pol II reads a hexasome–octasome</h1>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg modeseg" role="group" aria-label="View mode">
+    <button id="btnExplore" aria-pressed="true">Explore</button>
+    <button id="btnCompare" aria-pressed="false">Compare sides</button>
+  </div>
+  <div class="seg entryseg" role="group" aria-label="RNA Polymerase II entry side">
+    <button class="hx" id="btnHex" aria-pressed="true"><span class="dot" style="background:var(--cyan)"></span>Hexasome side</button>
+    <button class="oc" id="btnOct" aria-pressed="false"><span class="dot" style="background:var(--amber)"></span>Octasome side</button>
+  </div>
+  <button class="icon-btn" id="btnTheme" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
+  <button class="icon-btn" id="btnAbout" title="About this model" aria-label="About">i</button>
+</div>
+
+<aside class="legend" aria-label="Legend">
+  <h3>Histones</h3>
+  <div class="row"><span class="sw" style="background:#5b8dd6"></span><b>H3</b></div>
+  <div class="row"><span class="sw" style="background:#4fc38a"></span><b>H4</b></div>
+  <div class="row"><span class="sw" style="background:#e8c452"></span><b>H2A</b></div>
+  <div class="row"><span class="sw" style="background:#e8825a"></span><b>H2B</b></div>
+  <div class="divider"></div>
+  <div class="missing"><span class="sw ghost"></span>Missing H2A–H2B<br>(defines the hexasome)</div>
+  <div class="divider"></div>
+  <h3>Nucleic acid</h3>
+  <div class="row"><span class="sw ring" style="background:#63b9e0"></span>Template DNA</div>
+  <div class="row"><span class="sw ring" style="background:#48e6ff"></span>Transcribed loop</div>
+  <div class="row"><span class="sw ring" style="background:#ff6ec7"></span>RNA transcript</div>
+  <div class="row"><span class="sw ring" style="background:#b8a0e8"></span>RNA Pol II</div>
+</aside>
+
+<section class="info" aria-live="polite">
+  <span class="chip state-intact" id="chip"><span class="pulse"></span><span id="chipText">Intact</span></span>
+  <h2 id="stTitle">Approaching from the hexasome side</h2>
+  <div class="shl mono" id="stShl">linker DNA · SHL —</div>
+  <p id="stBody">Loading…</p>
+  <div class="meter-row">
+    <span class="meter-label">Run-off</span>
+    <div class="meter"><i id="prodBar" style="width:60%; background:var(--cyan)"></i></div>
+    <span class="meter-val mono" id="prodVal">—</span>
+  </div>
+</section>
+
+<div class="transport">
+  <div class="top">
+    <button class="play" id="btnPlay" aria-label="Play or pause">▶</button>
+    <div class="track-wrap">
+      <div class="keys" id="keys"></div>
+      <input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" aria-label="Mechanism timeline" />
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="bl">
+      <button class="pill" id="btnLoop" aria-pressed="false" title="Loop playback continuously">
+        <span class="pill-ico">↻</span> Loop
+      </button>
+      <label class="toggle">
+        <input type="checkbox" id="tgFactors" />
+        <span class="switch"></span>
+        <span>Elongation factors <b>Spt4/5 · Elf1</b></span>
+      </label>
+    </div>
+    <span class="readout mono" id="posReadout">SHL —</span>
+  </div>
+</div>
+
+<div class="hint">
+  <span class="mono">drag</span> orbit · <span class="mono">scroll</span> zoom · <span class="mono">space</span> play
+</div>
+
+<div class="compare-ui">
+  <div class="cmp-header left">
+    <span class="cmp-tag hex">Hexasome side <b>· productive</b></span>
+    <div class="cmp-mini">
+      <span class="lbl mono">SHL</span><span class="mono" id="cmpHexShl">—</span>
+      <div class="meter sm"><i id="cmpHexBar" style="width:15%"></i></div>
+      <span class="mono" id="cmpHexVal">—</span>
+    </div>
+  </div>
+  <div class="cmp-header right">
+    <span class="cmp-tag oct">Octasome side <b>· restrictive</b></span>
+    <div class="cmp-mini">
+      <span class="lbl mono">SHL</span><span class="mono" id="cmpOctShl">—</span>
+      <div class="meter sm"><i id="cmpOctBar" style="width:10%"></i></div>
+      <span class="mono" id="cmpOctVal">—</span>
+    </div>
+  </div>
+  <div class="cmp-bar">
+    <div class="cmp-card">
+      <div class="cmp-steprow">
+        <button class="stepbtn" id="cmpPrev" aria-label="Previous step">‹ Back</button>
+        <span class="cmp-stepname mono" id="cmpStepName">Step 1 / 4</span>
+        <button class="stepbtn next" id="cmpNext" aria-label="Next step">Next ›</button>
+      </div>
+      <h2 id="cmpDiff">—</h2>
+      <p id="cmpBody">—</p>
+      <div class="cmp-dots" id="cmpDots"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <button class="close" id="btnClose" aria-label="Close">✕</button>
+    <h2 id="aboutTitle">Reading the model</h2>
+    <p class="sub">A stylized, coarse-grained 3D reconstruction of the mechanism — not atomic coordinates.</p>
+
+    <h3>What you're looking at</h3>
+    <p>The <b>overlapping dinucleosome (OLDN)</b> is a composite chromatin particle: a full <b>octasome</b> (canonical nucleosome, 8 histones) fused directly to a <b>hexasome</b> — the same disc missing one H2A–H2B dimer (the dashed gap). No linker DNA separates them; ~250 bp of DNA wraps the pair. OLDNs pile up just downstream of transcription start sites, at the +1 position.</p>
+
+    <h3>The asymmetry</h3>
+    <p>RNA Pol II traverses the OLDN far more productively when it enters from the <b>hexasome side</b> than the <b>octasome side</b>. Entering the hexasome first, Pol II reaches a native pause at <b>SHL(−0.5)</b> where it pries the interface open to a near-perpendicular angle: the Rpb1 <b>clamp</b> grips the hexasome (site 1) while the Rpb4/7 <b>stalk</b> shoves the octasome away (site 2). The transcribed upstream DNA loops back onto the hexasome's remaining H2A–H2B — the loop that causes the pause. Elongation factors <b>Spt4/5 · Elf1</b> block that DNA bend and suppress the pause. From the octasome side, Pol II behaves like it's on an ordinary nucleosome, pausing at SHL(−1) and SHL(0), with markedly lower output.</p>
+
+    <div class="earmark">
+      <p style="margin:0"><b>Atomic view — coming when coordinates release.</b> This build is intentionally stylized. The paper's deposited structures are still placeholders (<span class="mono">PDB ID XXXX</span> / <span class="mono">EMD-XXXXX</span>); once the RNAPII–OLDN<span class="mono">SHL(−0.5)</span> and <span class="mono">SHL(−6)</span> models are public, this same page can swap the beads for real atoms in a Mol*/NGL viewer.</p>
+    </div>
+
+    <h3>Source</h3>
+    <p class="cite">Chen, Ho, Tanaka, Kujirai, Ogasawara, Ehara, Sekine, Takizawa &amp; Kurumizaka. <i>Structural basis of asymmetric transcription through a composite nucleosome formed by a hexasome and an octasome.</i> bioRxiv 2025.12.26.696134. Figures 1–4. Geometry here is schematic and interpretive.</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+(function () {
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d");
+  let W = 0, H = 0, DPR = 1;
+
+  // ---------- math ----------
+  const V = {
+    add: (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]],
+    sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+    scale: (a, s) => [a[0]*s, a[1]*s, a[2]*s],
+    dot: (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+    cross: (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]],
+    len: (a) => Math.hypot(a[0], a[1], a[2]),
+    norm: (a) => { const l = Math.hypot(a[0],a[1],a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; },
+    lerp: (a, b, t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t],
+  };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (x, lo, hi) => x < lo ? lo : x > hi ? hi : x;
+  const smooth = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t*t*(3 - 2*t);
+  // rotate vector v around unit axis k by angle a (Rodrigues)
+  function rotAxis(v, k, a) {
+    const c = Math.cos(a), s = Math.sin(a);
+    const kv = V.cross(k, v), kd = V.dot(k, v);
+    return [
+      v[0]*c + kv[0]*s + k[0]*kd*(1-c),
+      v[1]*c + kv[1]*s + k[1]*kd*(1-c),
+      v[2]*c + kv[2]*s + k[2]*kd*(1-c),
+    ];
+  }
+
+  // ---------- color ----------
+  function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; }
+  function mix(a, b, t) { return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t]; }
+  function rgbStr(c, alpha) { return `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${alpha===undefined?1:alpha})`; }
+  const WHITE = [255,255,255], BLACK = [8,10,16];
+
+  const COL = {
+    H3:  hexToRgb("#5b8dd6"),
+    H4:  hexToRgb("#4fc38a"),
+    H2A: hexToRgb("#e8c452"),
+    H2B: hexToRgb("#e8825a"),
+    dna: hexToRgb("#63b9e0"),
+    loop: hexToRgb("#48e6ff"),
+    rna: hexToRgb("#ff6ec7"),
+    pol: hexToRgb("#a08fd6"),
+    polClamp: hexToRgb("#c78be0"),
+    polStalk: hexToRgb("#8fb0e0"),
+  };
+  let FOG = [10,14,23];
+  function refreshFog() {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue("--fog").trim();
+    const parts = raw.split(",").map(s => parseFloat(s));
+    if (parts.length === 3 && parts.every(n => !isNaN(n))) FOG = parts;
+  }
+
+  // ---------- camera ----------
+  const cam = { yaw: 0.6, pitch: 0.16, dist: 44, target: [-2.5, 0.2, -4] };
+  let sceneFocus = [-2.5, 0.2, -4];
+  let autoSpin = true;
+
+  // view mode + compare state
+  let mode = "single";                       // "single" | "compare"
+  let compareStep = 0, compareT = 0;         // discrete step + eased tween
+  let focusL = [-2.5, 0.2, -4], focusR = [-2.5, 0.2, -4];
+  let focusLT = focusL.slice(), focusRT = focusR.slice();
+  function camFor(target, distMul) { return { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist * (distMul || 1), target }; }
+
+  // scene caches: only rebuild beads when the step/inputs change (camera orbit reuses them)
+  const cacheSingle = { sig: null, scene: null }, cacheL = { sig: null, scene: null }, cacheR = { sig: null, scene: null };
+  function sceneFor(cache, cfg) {
+    const sig = cfg.entry + "|" + (cfg.factors ? 1 : 0) + "|" + cfg.progress.toFixed(3);
+    if (cache.sig !== sig) { cache.sig = sig; cache.scene = computeScene(cfg); }
+    return cache.scene;
+  }
+
+  // ---------- bead buffer ----------
+  let beads = [];        // {p:[x,y,z], r, col, alpha, glow, rim}
+  function bead(p, r, col, opts) {
+    beads.push({ p, r, col, alpha: opts && opts.alpha !== undefined ? opts.alpha : 1,
+      glow: opts && opts.glow || 0, rim: opts && opts.rim || 0 });
+  }
+  let labels = [];       // {p:[x,y,z], text, sub, col, side}
+  function label(p, text, col, sub, side) { labels.push({ p, text, col, sub: sub||"", side: side||1 }); }
+  let arrows = [];       // directional action cues {from,to,col,strength}
+  function arrow(from, to, col, strength) { arrows.push({ from, to, col, strength: strength === undefined ? 1 : strength }); }
+
+  // ---------- geometry: nucleosome ----------
+  // Build a nucleosome (or hexasome) disc: histones + wrapped DNA superhelix.
+  // center, axisN (disc normal, unit), frameU/frameV in-plane orthonormal.
+  // wrapFrac: 0..1 fraction of DNA still wrapped (unwrapped from the "entry" end).
+  // hexMissingSide: null for octasome; +1/-1 which face lacks the H2A-H2B dimer.
+  function buildNucleosome(center, axisN, frameU, hexMissingSide, wrapFrac, entryEnd, opts) {
+    opts = opts || {};
+    const Rd = 4.55;                 // DNA superhelix radius
+    const frameW = V.cross(axisN, frameU); // second in-plane axis
+    const turns = 1.65;
+    const totalT = turns * 2 * Math.PI;
+    const rise = 3.05;               // total axial span across the wrap
+    const nDNA = 118;
+    // entryEnd = +1 means unwrap trims from the high-parameter end, -1 from low end
+    const wf = clamp(wrapFrac, 0, 1);
+    const dnaPts = [];
+    for (let i = 0; i <= nDNA; i++) {
+      let f = i / nDNA;              // 0..1 along the full potential wrap
+      // remap so unwrapped portion is removed from the entry end
+      if (entryEnd > 0) { if (f > wf) continue; }
+      else { if (f < 1 - wf) continue; }
+      const ang = (f - 0.5) * totalT;
+      const axial = (f - 0.5) * rise;
+      const p = [
+        center[0] + Rd*(Math.cos(ang)*frameU[0] + Math.sin(ang)*frameW[0]) + axial*axisN[0],
+        center[1] + Rd*(Math.cos(ang)*frameU[1] + Math.sin(ang)*frameW[1]) + axial*axisN[1],
+        center[2] + Rd*(Math.cos(ang)*frameU[2] + Math.sin(ang)*frameW[2]) + axial*axisN[2],
+      ];
+      dnaPts.push(p);
+    }
+    for (const p of dnaPts) bead(p, 0.62, COL.dna, { rim: 0.25 });
+
+    // histone core beads (coarse-grained clusters)
+    // tetramer (H3-H4)2 near center; two H2A-H2B dimers offset along axis toward each face.
+    const coreR = 2.35;
+    function place(offAxis, offU, offW, col, r, alpha) {
+      const p = [
+        center[0] + offAxis*axisN[0] + offU*frameU[0] + offW*frameW[0],
+        center[1] + offAxis*axisN[1] + offU*frameU[1] + offW*frameW[1],
+        center[2] + offAxis*axisN[2] + offU*frameU[2] + offW*frameW[2],
+      ];
+      bead(p, r, col, { rim: 0.32, alpha: alpha===undefined?1:alpha });
+      return p;
+    }
+    const hd = opts.disasm || 0;    // disassembly scatter
+    const jitter = hd * 2.4;
+    // tetramer: 4 beads clustered near center plane
+    place(0.55, 0.9, 0.4, COL.H3, 1.28, 1);
+    place(0.55, -0.9, -0.4, COL.H3, 1.28, 1);
+    place(-0.2, 0.5, 1.0, COL.H4, 1.18, 1);
+    place(-0.2, -0.5, -1.0, COL.H4, 1.18, 1);
+    // H2A-H2B dimers on each face; skip the missing one for the hexasome
+    const faces = [1, -1];
+    for (const face of faces) {
+      if (hexMissingSide !== null && face === hexMissingSide) continue;
+      const ax = face * (1.7 + jitter);
+      const uu = face * 1.35, ww = -face * 0.6;
+      place(ax, uu, ww, COL.H2A, 1.2, 1);
+      place(ax*0.72, uu*0.5 + 0.4, ww*0.5 + 1.0, COL.H2B, 1.15, 1);
+    }
+    // ghost marker for the missing dimer
+    if (hexMissingSide !== null && opts.showGhost !== false) {
+      const gp = [
+        center[0] + hexMissingSide*1.7*axisN[0] + hexMissingSide*1.35*frameU[0],
+        center[1] + hexMissingSide*1.7*axisN[1] + hexMissingSide*1.35*frameU[1],
+        center[2] + hexMissingSide*1.7*axisN[2] + hexMissingSide*1.35*frameU[2],
+      ];
+      opts.ghostPoint = gp;
+    }
+    // return endpoints of the wrapped DNA for stitching
+    return {
+      dnaStart: dnaPts.length ? dnaPts[0] : center,
+      dnaEnd: dnaPts.length ? dnaPts[dnaPts.length-1] : center,
+      center, axisN, frameU, frameW, Rd,
+      ghostPoint: opts.ghostPoint,
+    };
+  }
+
+  // smooth polyline of DNA beads between control points (catmull-rom-ish)
+  function dnaTube(pts, col, r, alpha) {
+    if (pts.length < 2) return;
+    const out = [];
+    const seg = 6;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i-1)], p1 = pts[i], p2 = pts[i+1], p3 = pts[Math.min(pts.length-1, i+2)];
+      for (let s = 0; s < seg; s++) {
+        const t = s / seg, t2 = t*t, t3 = t2*t;
+        const c = [0,0,0];
+        for (let k = 0; k < 3; k++) {
+          c[k] = 0.5*((2*p1[k]) + (-p0[k]+p2[k])*t + (2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2 + (-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3);
+        }
+        out.push(c);
+      }
+    }
+    out.push(pts[pts.length-1]);
+    for (const p of out) bead(p, r, col, { rim: 0.22, alpha: alpha===undefined?1:alpha });
+    return out;
+  }
+
+  // ---------- RNA Pol II ----------
+  // A lobed body with a clamp lobe and a protruding stalk. Placed at `pos`,
+  // oriented so `fwd` points along DNA travel and `toward` points at the hexasome.
+  function buildPol(pos, fwd, toward, clampEngage, stalkEngage, alpha) {
+    fwd = V.norm(fwd);
+    let up = V.norm(V.sub(toward, V.scale(fwd, V.dot(toward, fwd))));
+    if (V.len(up) < 0.1) up = [0,1,0];
+    const side = V.norm(V.cross(fwd, up));
+    function P(a, b, c) { // a along fwd, b along up(toward hex), c along side
+      return [ pos[0]+a*fwd[0]+b*up[0]+c*side[0],
+               pos[1]+a*fwd[1]+b*up[1]+c*side[1],
+               pos[2]+a*fwd[2]+b*up[2]+c*side[2] ]; }
+    const body = [
+      [0,0,0,3.0],[1.8,0.4,0.6,2.6],[-1.6,0.2,-0.5,2.6],[0.3,-1.8,0.4,2.3],
+      [1.4,-1.4,-1.3,2.0],[-1.9,-1.2,1.0,2.1],[0.6,1.7,-0.9,2.2],[-0.6,1.5,1.4,2.0],
+      [2.6,-0.6,-0.4,1.8],[-2.8,0.6,0.3,1.8],
+    ];
+    for (const b of body) bead(P(b[0],b[1],b[2]), b[3], COL.pol, { rim: 0.3, alpha });
+    // clamp lobe: reaches "up" toward the hexasome; glows when engaged
+    const clampPts = [[0.4,2.6,0.2,1.7],[1.3,3.1,-0.4,1.5],[-0.4,3.2,0.7,1.5]];
+    for (const b of clampPts) bead(P(b[0],b[1],b[2]), b[3], COL.polClamp, { rim: 0.35, glow: clampEngage*0.9, alpha });
+    // stalk: protrudes back-and-down, contacts octasome
+    const stalkPts = [[-2.9,-1.4,-0.6,1.4],[-3.8,-2.2,-1.0,1.15],[-4.5,-2.9,-1.3,0.95]];
+    for (const b of stalkPts) bead(P(b[0],b[1],b[2]), b[3], COL.polStalk, { rim: 0.35, glow: stalkEngage*0.9, alpha });
+    return {
+      clampTip: P(0.5, 3.4, 0.1),
+      stalkTip: P(-4.5, -2.9, -1.3),
+      cleftIn: P(3.2, -0.3, 0),
+      cleftOut: P(-2.4, 0.4, 0.2),
+      rnaOut: P(-1.2, -2.4, 1.6),
+      up, fwd, side,
+    };
+  }
+
+  // ---------- keyframes ----------
+  // Each pathway is a list of {p: progress0..1, ...params, title, shl, body, chip, prod}
+  // params: openAng (deg between discs), gap (extra interface separation),
+  //   hexWrap, octWrap, loop(0..1), polSide('hex'|'oct'|'mid'|'run'), polAdv(0..1 into that disc),
+  //   clamp, stalk, disasm, prod(0..1)
+  const CHIP = { intact:"state-intact", open:"state-open", pause:"state-pause", run:"state-run" };
+
+  function hexPathway(factors) {
+    return [
+      { p:0.00, openAng:26, gap:0, hexWrap:1.0, octWrap:1.0, loop:0, polSide:"approach", polAdv:0,
+        clamp:0, stalk:0, disasm:0, prod:0.15, chip:"intact", chipText:"Intact",
+        title:"Approaching from the hexasome side", shl:"linker DNA · pre-engagement",
+        body:"RNA Pol II threads onto the 73-bp linker, primer RNA annealed, heading for the hexasome — the entry point that makes this direction <b>productive</b>." },
+      { p:0.30, openAng:29, gap:0, hexWrap:0.72, octWrap:1.0, loop:0, polSide:"hex", polAdv:0.28,
+        clamp:0.25, stalk:0, disasm:0, prod:0.4, chip:"intact", chipText:"Intact · engaged",
+        title:"Engaged — the OLDN stays intact", shl:"SHL(−6) · hexasome",
+        body:"At the leading edge SHL(−6), Pol II has entered the hexasome but the dinucleosome is still <b>tightly closed</b> — hexasome and octasome fused, matching the RNAPII–OLDN<sup>SHL(−6)</sup> cryo-EM map." },
+      { p:0.60, openAng:90, gap:2.6, hexWrap:0.36, octWrap:0.92, loop: factors?0.14:1.0, polSide:"hex", polAdv:0.68,
+        clamp:1, stalk:1, disasm:0, prod: factors?0.72:0.5,
+        chip: factors?"open":"pause", chipText: factors?"Interface open · loop suppressed":"Paused · interface pried open",
+        title: factors ? "Pried open — but the pause is suppressed" : "Native pause — the interface is pried open",
+        shl:"SHL(−0.5) · hexasome",
+        body: factors
+          ? "Pol II still forces the interface to a near-perpendicular angle, but <b>Spt4/5 · Elf1</b> clamp the DNA exit and block the upstream bend — the SHL(−0.5) loop can't form, so the pause largely vanishes and Pol II moves on."
+          : "Pol II reaches the native pause at SHL(−0.5) and <b>remodels the OLDN</b>: the discs swing to ~90°, the Rpb1 <b>clamp</b> grips the hexasome (site 1) while the Rpb4/7 <b>stalk</b> pushes the octasome away (site 2). Transcribed upstream DNA <b>loops back</b> onto the hexasome's remaining H2A–H2B — the loop that stalls it." },
+      { p:1.00, openAng:96, gap:3.0, hexWrap:0.12, octWrap:0.55, loop: factors?0.05:0.25, polSide:"run", polAdv:1.0,
+        clamp:0.2, stalk:0.3, disasm:0.5, prod: factors?0.9:0.82,
+        chip:"run", chipText:"Run-off transcript",
+        title:"Traversal — productive run-off", shl:"past the OLDN",
+        body:"Having opened the interface, Pol II clears the hexasome and octasome and runs off. Entering from the hexasome side yields <b>markedly more full-length transcript</b> (Fig. 1d)." },
+    ];
+  }
+
+  function octPathway() {
+    return [
+      { p:0.00, openAng:24, gap:0, hexWrap:1.0, octWrap:1.0, loop:0, polSide:"approach2", polAdv:0,
+        clamp:0, stalk:0, disasm:0, prod:0.1, chip:"intact", chipText:"Intact",
+        title:"Approaching from the octasome side", shl:"linker DNA · pre-engagement",
+        body:"From this direction Pol II meets the <b>octasome first</b> — a full canonical nucleosome. This is the <b>restrictive</b> entry point." },
+      { p:0.32, openAng:24, gap:0, hexWrap:1.0, octWrap:0.74, loop:0, polSide:"oct", polAdv:0.30,
+        clamp:0.15, stalk:0, disasm:0, prod:0.28, chip:"pause", chipText:"Paused · canonical-like",
+        title:"Barrier pause — like an ordinary nucleosome", shl:"SHL(−1) · octasome",
+        body:"Pol II pauses at the octasome SHL(−1), exactly where it stalls on a <b>canonical nucleosome</b>. The dinucleosome does <b>not</b> open — no clamp/stalk remodeling from this side." },
+      { p:0.60, openAng:25, gap:0, hexWrap:1.0, octWrap:0.5, loop:0, polSide:"oct", polAdv:0.55,
+        clamp:0.2, stalk:0, disasm:0.1, prod:0.3, chip:"pause", chipText:"Paused at dyad",
+        title:"Second barrier at the dyad", shl:"SHL(0) · octasome",
+        body:"A further dominant pause at the octasome dyad SHL(0). The OLDN stays closed and rigid, imposing a <b>substantially higher barrier</b> than the hexasome side." },
+      { p:1.00, openAng:26, gap:0.4, hexWrap:0.6, octWrap:0.28, loop:0, polSide:"run2", polAdv:1.0,
+        clamp:0.1, stalk:0.1, disasm:0.35, prod:0.36, chip:"run", chipText:"Reduced run-off",
+        title:"Traversal — reduced output", shl:"into the hexasome",
+        body:"Even after clearing the octasome, Pol II must still cross the hexasome. Overall run-off is <b>much lower</b> than hexasome-side entry — the OLDN reads as directional." },
+    ];
+  }
+
+  // Aligned narrative steps for the side-by-side comparison (index i == keyframe i of each pathway)
+  const COMPARE_STEPS = [
+    { name:"Approach", hexShl:"linker", octShl:"linker",
+      diff:"Same particle, opposite ends",
+      body:"Both panels show the <b>identical</b> OLDN — a hexasome fused to an octasome. The only difference is which end RNA Pol II enters from. That direction is the entire story." },
+    { name:"First contact", hexShl:"SHL(−6)", octShl:"SHL(−1)",
+      diff:"Engaged &amp; intact  vs.  immediate barrier",
+      body:"From the <b>hexasome side</b> Pol II engages but the dinucleosome stays intact. From the <b>octasome side</b> it meets a full nucleosome and pauses at SHL(−1) — exactly as it would on an ordinary canonical nucleosome." },
+    { name:"Decisive step", hexShl:"SHL(−0.5)", octShl:"SHL(0)",
+      diff:"Interface pried open  vs.  rigid & closed",
+      body:"Only from the hexasome side can the Rpb1 <b>clamp</b> reach the hexasome's exposed, dimer-free face while the Rpb4/7 <b>stalk</b> shoves the octasome — swinging the discs to ~90° and looping the upstream DNA back. From the octasome side there is <b>no exposed face to grip</b>, so the particle stays closed and rigid at the dyad." },
+    { name:"Outcome", hexShl:"run-off", octShl:"run-off",
+      diff:"Productive  vs.  reduced output",
+      body:"Opening the interface lowers the barrier, so the hexasome-first path yields <b>markedly more</b> full-length transcript (Fig. 1d). The octasome-first path never opens and stays low — the OLDN reads as <b>directional</b>." },
+  ];
+  // progress value along a pathway at a (possibly fractional) keyframe index
+  function progAtIndex(keys, idx) {
+    const i = Math.floor(idx), f = idx - i;
+    if (i >= keys.length - 1) return keys[keys.length - 1].p;
+    if (i < 0) return keys[0].p;
+    return lerp(keys[i].p, keys[i + 1].p, f);
+  }
+
+  function sampleKeys(keys, p) {
+    if (p <= keys[0].p) return Object.assign({}, keys[0], { _i: 0, _f: 0 });
+    for (let i = 0; i < keys.length - 1; i++) {
+      const a = keys[i], b = keys[i+1];
+      if (p <= b.p) {
+        const f = smooth((p - a.p) / (b.p - a.p));
+        return {
+          openAng: lerp(a.openAng, b.openAng, f),
+          gap: lerp(a.gap, b.gap, f),
+          hexWrap: lerp(a.hexWrap, b.hexWrap, f),
+          octWrap: lerp(a.octWrap, b.octWrap, f),
+          loop: lerp(a.loop, b.loop, f),
+          clamp: lerp(a.clamp, b.clamp, f),
+          stalk: lerp(a.stalk, b.stalk, f),
+          disasm: lerp(a.disasm, b.disasm, f),
+          prod: lerp(a.prod, b.prod, f),
+          polSide: f < 0.5 ? a.polSide : b.polSide,
+          polAdv: lerp(a.polAdv, b.polAdv, f),
+          _from: a, _to: b, _f: f,
+        };
+      }
+    }
+    return Object.assign({}, keys[keys.length-1], { _f: 1 });
+  }
+  // the descriptive card snaps to the nearer keyframe (so text is stable)
+  function activeCard(keys, p) {
+    let best = keys[0], bd = 1e9;
+    for (const k of keys) { const d = Math.abs(k.p - p); if (d < bd) { bd = d; best = k; } }
+    return best;
+  }
+
+  // ---------- scene assembly ----------
+  const state = { entry: "hex", factors: false, progress: 0, playing: false, loop: false };
+
+  function computeScene(cfg) {
+    beads = []; labels = []; arrows = [];
+    const keys = cfg.entry === "hex" ? hexPathway(cfg.factors) : octPathway();
+    const s = sampleKeys(keys, cfg.progress);
+
+    // --- disc placement ---
+    // Hexasome fixed at left; octasome hinges open about the interface.
+    const hexCenter = [-6.2, 0, 0];
+    const hexAxis = [0, 0, 1];
+    const hexU = [1, 0, 0];
+    const hingeAxis = [0, 1, 0];
+    const openRad = s.openAng * Math.PI / 180;
+    // octasome center swings from near-adjacent to perpendicular
+    const baseDir = [1, 0, 0];
+    const swung = rotAxis(baseDir, hingeAxis, openRad - (24*Math.PI/180));
+    const octDist = 10.2 + s.gap;
+    const octCenter = [ hexCenter[0] + swung[0]*octDist, hexCenter[1] + swung[1]*octDist, hexCenter[2] + swung[2]*octDist ];
+    const octAxis = V.norm(rotAxis(hexAxis, hingeAxis, openRad));
+    const octU = V.norm(rotAxis(hexU, hingeAxis, openRad));
+
+    // missing-dimer face of hexasome points toward the octasome interface (distal surface Pol clamp grips)
+    const hexMissing = 1;
+
+    const hex = buildNucleosome(hexCenter, hexAxis, hexU, hexMissing, s.hexWrap, +1,
+      { disasm: cfg.entry==="hex" ? s.disasm : s.disasm*0.4 });
+    const oct = buildNucleosome(octCenter, octAxis, octU, null, s.octWrap, -1,
+      { disasm: cfg.entry==="oct" ? s.disasm : 0 });
+
+    // interface connector DNA (short, no linker between discs)
+    dnaTube([hex.dnaEnd, V.lerp(hex.dnaEnd, oct.dnaStart, 0.5), oct.dnaStart], COL.dna, 0.6);
+
+    // --- Pol II + entry/exit DNA depending on side ---
+    let polInfo = null, polPos = null, polFwd = null, polToward = null;
+    if (cfg.entry === "hex" && (s.polSide === "hex" || s.polSide === "approach" || s.polSide === "run")) {
+      // Pol sits at hexasome entry, advancing toward interface as polAdv grows
+      const entryPt = [ hexCenter[0] - 7.5 + s.polAdv*4.5, hexCenter[1] - 0.5, hexCenter[2] - 4.0 + s.polAdv*2.0 ];
+      polPos = entryPt;
+      polFwd = V.norm([1.0, 0.05, 0.6]);
+      polToward = V.sub(hexCenter, polPos);
+      if (s.polSide === "approach") { polPos = [hexCenter[0]-11, -0.5, hexCenter[2]-6]; }
+      polInfo = buildPol(polPos, polFwd, polToward, s.clamp, s.stalk, 1);
+      // SITE 2 — make the Rpb4/7 stalk visibly reach across the interface and shove the octasome away
+      if (s.stalk > 0.2) {
+        const octEdge = V.lerp(octCenter, hexCenter, 0.42);            // near face of the octasome
+        const contact = V.lerp(polInfo.stalkTip, octEdge, 0.5);
+        const nb = 6;
+        for (let i = 1; i <= nb; i++) {                                // stalk extension bridging Pol → octasome
+          const t = i / (nb + 1);
+          const p = V.lerp(polInfo.stalkTip, octEdge, t);
+          bead(p, 1.15 - t*0.4, COL.polStalk, { rim: 0.35, glow: s.stalk*0.85 });
+        }
+        // "shove" arrow: from the contact outward along the opening direction (octasome pushed away)
+        const pushDir = V.norm(V.sub(octCenter, hexCenter));
+        const aFrom = V.add(octEdge, V.scale(pushDir, 0.6));
+        const aTo = V.add(octEdge, V.scale(pushDir, 4.4 + 2.4*s.stalk));
+        arrow(aFrom, aTo, COL.polStalk, s.stalk);
+      }
+      // template DNA entering the cleft (from linker), transcribed DNA exiting
+      const linkerStart = [polPos[0]-9, polPos[1]+0.5, polPos[2]-5.5];
+      dnaTube([linkerStart, [polPos[0]-4.5, polPos[1], polPos[2]-2.6], polInfo.cleftIn], COL.dna, 0.58);
+      // upstream transcribed DNA: either loops onto hexasome or exits straight
+      if (s.loop > 0.25) {
+        const loopTarget = hex.ghostPoint
+          ? V.add(hexCenter, V.scale(V.norm(V.sub(hex.ghostPoint, hexCenter)), 5.2))
+          : V.add(hexCenter, [0, 0, 5]);
+        const mid1 = V.add(polInfo.cleftOut, V.scale(polInfo.up, 3.5*s.loop));
+        const mid2 = V.lerp(polInfo.cleftOut, loopTarget, 0.65);
+        mid2[1] += 3.0*s.loop;
+        const lt = V.lerp(polInfo.cleftOut, loopTarget, s.loop);
+        dnaTube([polInfo.cleftOut, mid1, mid2, lt], COL.loop, 0.6);
+        label(V.lerp(mid1, mid2, 0.5), "upstream DNA loop", COL.loop, "rewraps hexasome", 1);
+      } else {
+        const exit = V.add(polInfo.cleftOut, V.scale(polInfo.up, 4.0));
+        dnaTube([polInfo.cleftOut, V.lerp(polInfo.cleftOut, exit, 0.6), exit], COL.dna, 0.58, 1);
+        if (cfg.factors && s.openAng > 60) label(exit, "exit held straight", COL.dna, "Spt4/5 · Elf1", 1);
+      }
+      // RNA transcript emerging
+      const rnaEnd = V.add(polInfo.rnaOut, V.scale(polInfo.side, 5.5));
+      rnaEnd[1] -= 2.5;
+      dnaTube([polInfo.rnaOut, V.lerp(polInfo.rnaOut, rnaEnd, 0.5), rnaEnd], COL.rna, 0.5);
+      label(rnaEnd, "RNA transcript", COL.rna, "", -1);
+    } else if (cfg.entry === "oct" && (s.polSide === "oct" || s.polSide === "approach2" || s.polSide === "run2")) {
+      const entryPt = [ octCenter[0] + 7.5 - s.polAdv*4.0, octCenter[1] - 0.5, octCenter[2] - 4.0 + s.polAdv*2.0 ];
+      polPos = entryPt;
+      polFwd = V.norm([-1.0, 0.05, 0.6]);
+      polToward = V.sub(octCenter, polPos);
+      if (s.polSide === "approach2") { polPos = [octCenter[0]+11, -0.5, octCenter[2]-6]; }
+      polInfo = buildPol(polPos, polFwd, polToward, s.clamp, s.stalk, 1);
+      const linkerStart = [polPos[0]+9, polPos[1]+0.5, polPos[2]-5.5];
+      dnaTube([linkerStart, [polPos[0]+4.5, polPos[1], polPos[2]-2.6], polInfo.cleftIn], COL.dna, 0.58);
+      const exit = V.add(polInfo.cleftOut, V.scale(polInfo.up, 4.0));
+      dnaTube([polInfo.cleftOut, V.lerp(polInfo.cleftOut, exit, 0.6), exit], COL.dna, 0.58);
+      const rnaEnd = V.add(polInfo.rnaOut, V.scale(polInfo.side, 5.5)); rnaEnd[1] -= 2.5;
+      dnaTube([polInfo.rnaOut, V.lerp(polInfo.rnaOut, rnaEnd, 0.5), rnaEnd], COL.rna, 0.5);
+      label(rnaEnd, "RNA transcript", COL.rna, "", -1);
+    }
+
+    // --- labels for structural pieces ---
+    label(V.add(hexCenter, [0,0,3.2]), "Hexasome", COL.H3, "missing one H2A–H2B", -1);
+    label(V.add(octCenter, V.scale(octAxis, 3.4)), "Octasome", COL.H2A, "canonical nucleosome", 1);
+    if (hex.ghostPoint) label(hex.ghostPoint, "vacant H2A–H2B", COL.H2A, "the hexasome gap", 1);
+    if (polInfo) {
+      if (s.clamp > 0.5) label(polInfo.clampTip, "Rpb1 clamp", COL.polClamp, "site 1 · grips hexasome", 1);
+      if (s.stalk > 0.5) label(polInfo.stalkTip, "Rpb4/7 stalk", COL.polStalk, "site 2 · shoves octasome →", -1);
+      if (s.clamp <= 0.5 && s.stalk <= 0.5) label(V.add(polPos, [0,4,0]), "RNA Pol II", COL.pol, "", 1);
+    }
+
+    // centroid of the two discs — used to keep the camera centred on the assembly
+    const focus = [
+      (hexCenter[0] + octCenter[0]) / 2,
+      (hexCenter[1] + octCenter[1]) / 2 + 0.3,
+      (hexCenter[2] + octCenter[2]) / 2,
+    ];
+    const card = activeCard(keys, cfg.progress);
+    return { beads, labels, arrows, focus, card, prod: s.prod, keys };
+  }
+
+  // ---------- projection + render ----------
+  function project(p, c) {
+    c = c || cam;
+    const cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+    const cyw = Math.cos(c.yaw), syw = Math.sin(c.yaw);
+    const camPos = [
+      c.target[0] + c.dist * cp * syw,
+      c.target[1] + c.dist * sp,
+      c.target[2] + c.dist * cp * cyw,
+    ];
+    const fwd = V.norm(V.sub(c.target, camPos));
+    const right = V.norm(V.cross(fwd, [0,1,0]));
+    const up = V.cross(right, fwd);
+    const rel = V.sub(p, camPos);
+    const z = V.dot(rel, fwd);
+    const x = V.dot(rel, right);
+    const y = V.dot(rel, up);
+    return { x, y, z };
+  }
+
+  function isLightTheme() {
+    return document.documentElement.getAttribute("data-theme") === "light"
+      || (!document.documentElement.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: light)").matches);
+  }
+
+  // render one scene through one camera into one viewport rect (CSS px)
+  function renderScene(scene, c, vp, opts) {
+    opts = opts || {};
+    const isLight = isLightTheme();
+    ctx.save();
+    ctx.beginPath(); ctx.rect(vp.x, vp.y, vp.w, vp.h); ctx.clip();
+
+    // subtle radial vignette backdrop (optional accent tint per panel)
+    const g = ctx.createRadialGradient(vp.x+vp.w*0.5, vp.y+vp.h*0.46, 20, vp.x+vp.w*0.5, vp.y+vp.h*0.5, Math.max(vp.w,vp.h)*0.72);
+    g.addColorStop(0, opts.tint || (isLight ? "rgba(255,255,255,0.0)" : "rgba(40,60,100,0.10)"));
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(vp.x, vp.y, vp.w, vp.h);
+
+    const focal = Math.min(vp.w, vp.h) * (opts.focalK || 0.92);
+    const cx = vp.x + vp.w/2, cy = vp.y + vp.h/2;
+    const near = 1.5;
+
+    const drawn = [];
+    for (const b of scene.beads) {
+      const pr = project(b.p, c);
+      if (pr.z <= near) continue;
+      const sx = cx + focal * pr.x / pr.z;
+      const sy = cy - focal * pr.y / pr.z;
+      const sr = b.r * focal / pr.z;
+      if (sx < vp.x-sr-40 || sx > vp.x+vp.w+sr+40 || sy < vp.y-sr-40 || sy > vp.y+vp.h+sr+40) continue;
+      drawn.push({ sx, sy, sr, z: pr.z, col: b.col, alpha: b.alpha, glow: b.glow, rim: b.rim });
+    }
+    drawn.sort((a, b) => b.z - a.z);
+
+    let zmin = 1e9, zmax = -1e9;
+    for (const d of drawn) { if (d.z < zmin) zmin = d.z; if (d.z > zmax) zmax = d.z; }
+    const zr = Math.max(1, zmax - zmin);
+
+    for (const d of drawn) {
+      const fogF = clamp((d.z - zmin) / zr, 0, 1) * 0.72;
+      let base = mix(d.col, FOG, fogF);
+      if (d.glow > 0) {
+        const gr = d.sr * 2.4;
+        const gg = ctx.createRadialGradient(d.sx, d.sy, d.sr*0.4, d.sx, d.sy, gr);
+        gg.addColorStop(0, rgbStr(base, 0.5*d.glow));
+        gg.addColorStop(1, rgbStr(base, 0));
+        ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(d.sx, d.sy, gr, 0, 7); ctx.fill();
+      }
+      // cheap path for small beads: flat fill + tiny highlight, no per-bead gradient
+      if (d.sr < 2.4) {
+        ctx.fillStyle = rgbStr(mix(base, WHITE, 0.14 - fogF*0.1), d.alpha);
+        ctx.beginPath(); ctx.arc(d.sx, d.sy, d.sr, 0, 7); ctx.fill();
+        continue;
+      }
+      const lx = d.sx - d.sr*0.36, ly = d.sy - d.sr*0.4;
+      const grd = ctx.createRadialGradient(lx, ly, d.sr*0.08, d.sx, d.sy, d.sr*1.06);
+      const hi = mix(base, WHITE, 0.55 - fogF*0.3);
+      const mid = base;
+      const lo = mix(base, BLACK, 0.42 + fogF*0.15);
+      grd.addColorStop(0, rgbStr(hi, d.alpha));
+      grd.addColorStop(0.45, rgbStr(mid, d.alpha));
+      grd.addColorStop(1, rgbStr(lo, d.alpha));
+      ctx.fillStyle = grd;
+      ctx.beginPath(); ctx.arc(d.sx, d.sy, d.sr, 0, 7); ctx.fill();
+      if (d.rim > 0) {
+        ctx.strokeStyle = rgbStr(mix(base, BLACK, 0.5), d.alpha * d.rim);
+        ctx.lineWidth = Math.max(0.4, d.sr*0.08);
+        ctx.beginPath(); ctx.arc(d.sx, d.sy, d.sr*0.97, 0, 7); ctx.stroke();
+      }
+    }
+
+    if (showLabels && opts.labels !== false) {
+      drawArrows(scene.arrows || [], focal, cx, cy, near, c);
+      drawLabels(scene.labels, focal, cx, cy, near, c, vp, opts);
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const cssW = W / DPR, cssH = H / DPR;
+
+    if (mode === "compare") {
+      renderCompare(cssW, cssH);
+      return;
+    }
+    const scene = sceneFor(cacheSingle, state);
+    sceneFocus = scene.focus;
+    updateHUD(scene.card, scene.prod);
+    renderScene(scene, cam, { x: 0, y: 0, w: cssW, h: cssH },
+      { labels: true, legendReserve: cssW > 820, infoReserve: cssW > 820, topReserve: 66, bottomReserve: 110 });
+  }
+
+  function renderCompare(cssW, cssH) {
+    const halfW = cssW / 2;
+    const vpTop = 96, vpBot = 176;
+    const vh = Math.max(120, cssH - vpTop - vpBot);
+    const vpL = { x: 0, y: vpTop, w: halfW, h: vh };
+    const vpR = { x: halfW, y: vpTop, w: halfW, h: vh };
+
+    const kHex = hexPathway(state.factors), kOct = octPathway();
+    const sceneL = sceneFor(cacheL, { entry: "hex", factors: state.factors, progress: progAtIndex(kHex, compareT) });
+    focusLT = sceneL.focus;
+    const sceneR = sceneFor(cacheR, { entry: "oct", factors: false, progress: progAtIndex(kOct, compareT) });
+    focusRT = sceneR.focus;
+
+    const tintHex = isLightTheme() ? "rgba(14,159,190,0.10)" : "rgba(53,208,230,0.12)";
+    const tintOct = isLightTheme() ? "rgba(217,122,18,0.10)" : "rgba(255,171,64,0.11)";
+    renderScene(sceneL, camFor(focusL, 1.05), vpL,
+      { labels: true, tint: tintHex, focalK: 1.0, topReserve: 14, bottomReserve: 20 });
+    renderScene(sceneR, camFor(focusR, 1.05), vpR,
+      { labels: true, tint: tintOct, focalK: 1.0, topReserve: 14, bottomReserve: 20 });
+
+    // divider
+    ctx.fillStyle = getCSS("--stroke-strong");
+    ctx.fillRect(halfW - 0.5, vpTop, 1, vh);
+
+    updateCompareHUD(sceneL, sceneR);
+  }
+
+  let showLabels = true;
+  function drawArrows(arr, focal, cx, cy, near, c) {
+    for (const A of arr) {
+      const p0 = project(A.from, c), p1 = project(A.to, c);
+      if (p0.z <= near || p1.z <= near) continue;
+      const x0 = cx + focal*p0.x/p0.z, y0 = cy - focal*p0.y/p0.z;
+      const x1 = cx + focal*p1.x/p1.z, y1 = cy - focal*p1.y/p1.z;
+      const avgZ = (p0.z + p1.z) / 2;
+      const w = clamp(focal / avgZ * 0.17, 2, 6.5);
+      const a = clamp(0.4 + 0.55*(A.strength || 1), 0, 0.95);
+      const col = A.col;
+      const ang = Math.atan2(y1 - y0, x1 - x0);
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      ctx.lineCap = "round";
+      // soft glow underlay
+      ctx.strokeStyle = rgbStr(col, a*0.25); ctx.lineWidth = w*2.8;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      // shaft (stops short so the head is clean)
+      ctx.strokeStyle = rgbStr(col, a); ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(ang)*w*2.2, y1 - Math.sin(ang)*w*2.2); ctx.stroke();
+      // arrowhead
+      const hl = clamp(len*0.34, 10, 24);
+      ctx.fillStyle = rgbStr(col, a);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 - Math.cos(ang - 0.42)*hl, y1 - Math.sin(ang - 0.42)*hl);
+      ctx.lineTo(x1 - Math.cos(ang + 0.42)*hl, y1 - Math.sin(ang + 0.42)*hl);
+      ctx.closePath(); ctx.fill();
+      // trailing chevrons imply the shove
+      ctx.strokeStyle = rgbStr(col, a*0.65); ctx.lineWidth = Math.max(1.5, w*0.7);
+      for (let k = 1; k <= 2; k++) {
+        const bx = x0 + Math.cos(ang)*(len*0.17*k), by = y0 + Math.sin(ang)*(len*0.17*k), ch = hl*0.45;
+        ctx.beginPath();
+        ctx.moveTo(bx - Math.cos(ang - 0.5)*ch, by - Math.sin(ang - 0.5)*ch);
+        ctx.lineTo(bx, by);
+        ctx.lineTo(bx - Math.cos(ang + 0.5)*ch, by - Math.sin(ang + 0.5)*ch);
+        ctx.stroke();
+      }
+      ctx.lineCap = "butt";
+    }
+  }
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+    ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
+  }
+  function drawLabels(labelArr, focal, cx, cy, near, c, vp, opts) {
+    opts = opts || {};
+    ctx.textBaseline = "middle";
+    const isLight = isLightTheme();
+    const inkMain = getCSS("--ink"), inkSub = getCSS("--ink-faint");
+    let leftBound = vp.x + 10, rightBound = vp.x + vp.w - 10;
+    if (opts.legendReserve) leftBound = Math.max(leftBound, 210);
+    if (opts.infoReserve) rightBound = Math.min(rightBound, vp.x + vp.w - 350);
+    const topReserve = opts.topReserve || 12, bottomReserve = opts.bottomReserve || 12;
+
+    // measure + project
+    const items = [];
+    for (const L of labelArr) {
+      const pr = project(L.p, c);
+      if (pr.z <= near) continue;
+      const ax = cx + focal * pr.x / pr.z;
+      const ay = cy - focal * pr.y / pr.z;
+      ctx.font = "650 12.5px system-ui, sans-serif";
+      const wmain = ctx.measureText(L.text).width;
+      ctx.font = "500 10.5px ui-monospace, monospace";
+      const wsub = L.sub ? ctx.measureText(L.sub).width : 0;
+      const boxW = Math.max(wmain, wsub) + 16;
+      const boxH = L.sub ? 34 : 22;
+      const dir = L.side >= 0 ? 1 : -1;
+      items.push({ L, ax, ay, z: pr.z, dir, boxW, boxH,
+        tx: ax + dir * 22, ty: ay - boxH/2 });
+    }
+    // declutter: sort by y, push overlapping boxes downward within their column
+    items.sort((a, b) => a.ty - b.ty);
+    const colGap = 6;
+    for (let i = 0; i < items.length; i++) {
+      const a = items[i];
+      for (let j = 0; j < i; j++) {
+        const b = items[j];
+        const sameCol = Math.sign(a.dir) === Math.sign(b.dir);
+        if (!sameCol) continue;
+        if (a.ty < b.ty + b.boxH + colGap && a.ty + a.boxH + colGap > b.ty) {
+          a.ty = b.ty + b.boxH + colGap;
+        }
+      }
+    }
+    for (const it of items) {
+      // box x depending on side
+      let bx = it.dir >= 0 ? it.tx : it.tx - it.boxW;
+      bx = clamp(bx, leftBound, Math.max(leftBound, rightBound - it.boxW));
+      let by = clamp(it.ty, vp.y + topReserve, vp.y + vp.h - it.boxH - bottomReserve);
+      const col = it.L.col;
+      // leader line: anchor -> nearest box edge
+      const edgeX = it.dir >= 0 ? bx : bx + it.boxW;
+      ctx.strokeStyle = rgbStr(col, 0.55); ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(it.ax, it.ay); ctx.lineTo(edgeX, by + it.boxH/2); ctx.stroke();
+      ctx.fillStyle = rgbStr(col, 0.95);
+      ctx.beginPath(); ctx.arc(it.ax, it.ay, 2.6, 0, 7); ctx.fill();
+      // backing chip
+      ctx.fillStyle = isLight ? "rgba(255,255,255,0.82)" : "rgba(10,14,22,0.72)";
+      roundRect(bx, by, it.boxW, it.boxH, 7); ctx.fill();
+      ctx.strokeStyle = rgbStr(col, 0.4); ctx.lineWidth = 1;
+      roundRect(bx, by, it.boxW, it.boxH, 7); ctx.stroke();
+      // accent dot
+      ctx.fillStyle = rgbStr(col, 1);
+      ctx.beginPath(); ctx.arc(bx + 8, by + (it.L.sub ? 12 : it.boxH/2), 3, 0, 7); ctx.fill();
+      // text
+      ctx.textAlign = "left";
+      ctx.font = "650 12.5px system-ui, sans-serif";
+      ctx.fillStyle = inkMain;
+      ctx.fillText(it.L.text, bx + 16, it.L.sub ? by + 12 : by + it.boxH/2);
+      if (it.L.sub) {
+        ctx.font = "500 10px ui-monospace, monospace";
+        ctx.fillStyle = inkSub;
+        ctx.fillText(it.L.sub, bx + 16, by + 25);
+      }
+    }
+    ctx.textAlign = "left";
+  }
+  function getCSS(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || "#fff"; }
+
+  // ---------- HUD ----------
+  const el = (id) => document.getElementById(id);
+  function updateHUD(card, prod) {
+    el("stTitle").innerHTML = card.title;
+    el("stShl").textContent = card.shl;
+    el("stBody").innerHTML = card.body;
+    const chip = el("chip");
+    chip.className = "chip " + CHIP[card.chip];
+    el("chipText").textContent = card.chipText;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      chip.querySelector(".pulse").style.animation = card.chip==="pause" ? "pulse 1.4s infinite" : "none";
+    const pct = Math.round(prod * 100);
+    const bar = el("prodBar");
+    bar.style.width = pct + "%";
+    const col = prod > 0.6 ? getCSS("--good") : prod > 0.4 ? getCSS("--cyan") : getCSS("--warn");
+    bar.style.background = col;
+    el("prodVal").textContent = pct + "%";
+    el("posReadout").innerHTML = "position · <b>" + card.shl.split("·")[0].trim() + "</b>";
+  }
+
+  // ---------- compare mode HUD ----------
+  function setCompareStep(i) {
+    compareStep = clamp(i, 0, COMPARE_STEPS.length - 1);
+    const st = COMPARE_STEPS[compareStep];
+    el("cmpDiff").innerHTML = st.diff;
+    let body = st.body;
+    if (state.factors && compareStep === 2) {
+      body += " <b>With Spt4/5 · Elf1 present</b>, the hexasome-side loop is blocked and the SHL(−0.5) pause is suppressed — the interface still opens, but Pol II moves straight on.";
+    }
+    el("cmpBody").innerHTML = body;
+    el("cmpStepName").textContent = "Step " + (compareStep + 1) + " / " + COMPARE_STEPS.length + " · " + st.name;
+    el("cmpHexShl").textContent = st.hexShl;
+    el("cmpOctShl").textContent = st.octShl;
+    const dots = el("cmpDots").children;
+    for (let d = 0; d < dots.length; d++) dots[d].classList.toggle("on", d === compareStep);
+    el("cmpPrev").disabled = compareStep === 0;
+    el("cmpNext").disabled = compareStep === COMPARE_STEPS.length - 1;
+  }
+  function updateCompareHUD(sL, sR) {
+    const lp = Math.round(sL.prod * 100), rp = Math.round(sR.prod * 100);
+    el("cmpHexBar").style.width = lp + "%"; el("cmpHexVal").textContent = lp + "%";
+    el("cmpOctBar").style.width = rp + "%"; el("cmpOctVal").textContent = rp + "%";
+    el("cmpHexBar").style.background = lp > 60 ? getCSS("--good") : getCSS("--cyan");
+    el("cmpOctBar").style.background = rp > 50 ? getCSS("--cyan") : getCSS("--warn");
+  }
+  function setMode(m) {
+    mode = m;
+    document.body.classList.toggle("mode-compare", m === "compare");
+    el("btnExplore").setAttribute("aria-pressed", m === "single");
+    el("btnCompare").setAttribute("aria-pressed", m === "compare");
+    if (m === "compare") {
+      state.playing = false; syncPlay();
+      compareT = compareStep;             // land exactly on the current step when entering
+      setCompareStep(compareStep);
+    }
+  }
+
+  // ---------- keyframe ticks ----------
+  function buildKeyTicks() {
+    const keys = state.entry === "hex" ? hexPathway(state.factors) : octPathway();
+    const wrap = el("keys");
+    wrap.innerHTML = "";
+    const short = state.entry === "hex"
+      ? ["Approach", "SHL(−6)", "SHL(−0.5)", "Run-off"]
+      : ["Approach", "SHL(−1)", "SHL(0)", "Run-off"];
+    keys.forEach((k, i) => {
+      const b = document.createElement("button");
+      b.textContent = short[i];
+      if (state.entry === "oct") b.classList.add("oc");
+      b.addEventListener("click", () => { setProgress(k.p); state.playing = false; syncPlay(); });
+      wrap.appendChild(b);
+    });
+    highlightKeys();
+  }
+  function highlightKeys() {
+    const keys = state.entry === "hex" ? hexPathway(state.factors) : octPathway();
+    const card = activeCard(keys, state.progress);
+    const btns = el("keys").children;
+    for (let i = 0; i < btns.length; i++) btns[i].classList.toggle("active", keys[i] === card);
+  }
+
+  // ---------- interaction ----------
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.floor(innerWidth * DPR);
+    H = Math.floor(innerHeight * DPR);
+    canvas.width = W; canvas.height = H;
+    canvas.style.width = innerWidth + "px";
+    canvas.style.height = innerHeight + "px";
+  }
+  window.addEventListener("resize", resize);
+
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener("pointerdown", (e) => { dragging = true; autoSpin = false; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    cam.yaw -= (e.clientX - lastX) * 0.008;
+    cam.pitch = clamp(cam.pitch + (e.clientY - lastY) * 0.006, -1.2, 1.2);
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener("pointerup", (e) => { dragging = false; });
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); cam.dist = clamp(cam.dist * (1 + Math.sign(e.deltaY)*0.08), 24, 90); }, { passive: false });
+
+  function setProgress(p) {
+    state.progress = clamp(p, 0, 1);
+    el("scrub").value = Math.round(state.progress * 1000);
+    highlightKeys();
+  }
+  el("scrub").addEventListener("input", (e) => { state.progress = e.target.value / 1000; state.playing = false; syncPlay(); highlightKeys(); });
+
+  function syncPlay() { el("btnPlay").textContent = state.playing ? "❚❚" : "▶"; }
+  el("btnPlay").addEventListener("click", () => {
+    if (state.progress >= 0.999) state.progress = 0;
+    state.playing = !state.playing; syncPlay();
+  });
+
+  function setEntry(entry) {
+    state.entry = entry;
+    el("btnHex").setAttribute("aria-pressed", entry === "hex");
+    el("btnOct").setAttribute("aria-pressed", entry === "oct");
+    // color the scrub accent
+    document.documentElement.style.setProperty("--scrub-accent", entry === "hex" ? "var(--cyan)" : "var(--amber)");
+    buildKeyTicks();
+  }
+  el("btnHex").addEventListener("click", () => setEntry("hex"));
+  el("btnOct").addEventListener("click", () => setEntry("oct"));
+  el("tgFactors").addEventListener("change", (e) => {
+    state.factors = e.target.checked;
+    buildKeyTicks();
+    if (mode === "compare") setCompareStep(compareStep);
+  });
+
+  // loop / continuous playback (Explore mode)
+  el("btnLoop").addEventListener("click", () => {
+    state.loop = !state.loop;
+    el("btnLoop").setAttribute("aria-pressed", state.loop);
+    if (state.loop) {                       // one click → start watching continuously
+      if (state.progress >= 0.999) state.progress = 0;
+      state.playing = true; syncPlay();
+    }
+  });
+
+  // mode tabs
+  el("btnExplore").addEventListener("click", () => setMode("single"));
+  el("btnCompare").addEventListener("click", () => setMode("compare"));
+
+  // compare stepping (with smooth eased transitions + regression)
+  el("cmpPrev").addEventListener("click", () => setCompareStep(compareStep - 1));
+  el("cmpNext").addEventListener("click", () => setCompareStep(compareStep + 1));
+
+  // theme
+  function currentTheme() {
+    return document.documentElement.getAttribute("data-theme")
+      || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  }
+  el("btnTheme").addEventListener("click", () => {
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    refreshFog();
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refreshFog);
+
+  // about modal
+  el("btnAbout").addEventListener("click", () => el("modalBg").classList.add("show"));
+  el("btnClose").addEventListener("click", () => el("modalBg").classList.remove("show"));
+  el("modalBg").addEventListener("click", (e) => { if (e.target === el("modalBg")) el("modalBg").classList.remove("show"); });
+
+  // keyboard
+  window.addEventListener("keydown", (e) => {
+    if (mode === "compare") {
+      if (e.key === "ArrowRight") { e.preventDefault(); setCompareStep(compareStep + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); setCompareStep(compareStep - 1); }
+      else if (e.key === "l" || e.key === "L") { showLabels = !showLabels; }
+      else if (e.key === "Escape") el("modalBg").classList.remove("show");
+      return;
+    }
+    if (e.code === "Space") { e.preventDefault(); el("btnPlay").click(); }
+    else if (e.key === "ArrowRight") { setProgress(state.progress + 0.02); state.playing = false; syncPlay(); }
+    else if (e.key === "ArrowLeft") { setProgress(state.progress - 0.02); state.playing = false; syncPlay(); }
+    else if (e.key === "l" || e.key === "L") { showLabels = !showLabels; }
+    else if (e.key === "Escape") el("modalBg").classList.remove("show");
+  });
+
+  // ---------- loop ----------
+  let lastT = 0;
+  function frame(t) {
+    const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
+
+    if (mode === "single") {
+      if (state.playing) {
+        state.progress += dt * 0.11;
+        if (state.progress >= 1) {
+          if (state.loop) { state.progress = 0; }            // continuous loop
+          else { state.progress = 1; state.playing = false; syncPlay(); }
+        }
+        el("scrub").value = Math.round(state.progress * 1000);
+        highlightKeys();
+      }
+      if (autoSpin && !dragging) cam.yaw += dt * 0.05;
+      for (let k = 0; k < 3; k++) cam.target[k] += (sceneFocus[k] - cam.target[k]) * Math.min(1, dt * 4);
+    } else {
+      // compare: ease the shared step tween + each panel's camera focus
+      compareT += (compareStep - compareT) * Math.min(1, dt * 3.4);
+      if (Math.abs(compareStep - compareT) < 0.0015) compareT = compareStep;
+      if (autoSpin && !dragging) cam.yaw += dt * 0.04;
+      for (let k = 0; k < 3; k++) {
+        focusL[k] += (focusLT[k] - focusL[k]) * Math.min(1, dt * 4);
+        focusR[k] += (focusRT[k] - focusR[k]) * Math.min(1, dt * 4);
+      }
+    }
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- init ----------
+  refreshFog();
+  resize();
+  setEntry("hex");
+  setProgress(0);
+  setCompareStep(0);
+  setMode("single");
+  syncPlay();
+  requestAnimationFrame(frame);
+})();
+</script>
